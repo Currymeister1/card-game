@@ -23,7 +23,7 @@ extra["springAiVersion"] = "2.1.1"
 dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-data-jdbc")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
-	implementation("org.springframework.ai:spring-ai-starter-mcp-server")
+	implementation("org.springframework.ai:spring-ai-starter-mcp-server-webmvc")
 	developmentOnly("org.springframework.boot:spring-boot-docker-compose")
 	runtimeOnly("org.postgresql:postgresql")
 	developmentOnly("org.springframework.ai:spring-ai-spring-boot-docker-compose")
