@@ -1,0 +1,71 @@
+name: Create Feature Branch
+
+run-name: Create ${{ inputs.feature_branch }} from ${{ inputs.source_branch }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      feature_branch:
+        description: Name of the new feature branch
+        required: true
+        type: string
+      source_branch:
+        description: Existing branch to create the feature branch from
+        required: true
+        default: main
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: create-feature-branch
+  cancel-in-progress: false
+
+jobs:
+  create-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Create and push feature branch
+        env:
+          FEATURE_BRANCH: ${{ inputs.feature_branch }}
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+        run: |
+          set -euo pipefail
+
+          if ! git check-ref-format --branch "$FEATURE_BRANCH" >/dev/null 2>&1; then
+            echo "::error::Invalid feature branch name: $FEATURE_BRANCH"
+            exit 1
+          fi
+
+          if ! git check-ref-format --branch "$SOURCE_BRANCH" >/dev/null 2>&1; then
+            echo "::error::Invalid source branch name: $SOURCE_BRANCH"
+            exit 1
+          fi
+
+          if [ "$FEATURE_BRANCH" = "$SOURCE_BRANCH" ]; then
+            echo "::error::Feature branch must be different from source branch: $FEATURE_BRANCH"
+            exit 1
+          fi
+
+          if [ -z "$(git ls-remote --heads origin "refs/heads/$SOURCE_BRANCH")" ]; then
+            echo "::error::Source branch does not exist on origin: $SOURCE_BRANCH"
+            exit 1
+          fi
+
+          if [ -n "$(git ls-remote --heads origin "refs/heads/$FEATURE_BRANCH")" ]; then
+            echo "::error::Feature branch already exists on origin: $FEATURE_BRANCH"
+            exit 1
+          fi
+
+          git fetch origin "refs/heads/$SOURCE_BRANCH:refs/remotes/origin/$SOURCE_BRANCH"
+          git switch --create "$FEATURE_BRANCH" "origin/$SOURCE_BRANCH"
+          git push --set-upstream origin "HEAD:refs/heads/$FEATURE_BRANCH"
+
+          echo "Created branch '$FEATURE_BRANCH' from '$SOURCE_BRANCH'."
