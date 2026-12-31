@@ -39,6 +39,13 @@ jobs:
         run: |
           set -euo pipefail
 
+          FEATURE_BRANCH="$(
+            printf '%s' "$FEATURE_BRANCH" \
+              | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; s/[[:space:]]+/-/g' \
+              | tr '[:upper:]' '[:lower:]'
+          )"
+          echo "Feature branch name: $FEATURE_BRANCH"
+
           if ! git check-ref-format --branch "$FEATURE_BRANCH" >/dev/null 2>&1; then
             echo "::error::Invalid feature branch name: $FEATURE_BRANCH"
             exit 1
