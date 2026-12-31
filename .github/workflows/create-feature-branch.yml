@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       feature_branch:
-        description: Name of the new feature branch
+        description: Name of the new feature branch (feature/ prefix is added automatically)
         required: true
         type: string
       source_branch:
@@ -44,6 +44,11 @@ jobs:
               | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; s/[[:space:]]+/-/g' \
               | tr '[:upper:]' '[:lower:]'
           )"
+
+          if [[ "$FEATURE_BRANCH" != feature/* ]]; then
+            FEATURE_BRANCH="feature/$FEATURE_BRANCH"
+          fi
+
           echo "Feature branch name: $FEATURE_BRANCH"
 
           if ! git check-ref-format --branch "$FEATURE_BRANCH" >/dev/null 2>&1; then
