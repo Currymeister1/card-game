@@ -5,8 +5,15 @@ services:
       context: ./card-game-application
     environment:
       SPRING_AI_OPENAI_API_KEY: ${OPENAI_API_KEY}
+      SPRING_AI_VECTORSTORE_QDRANT_HOST: qdrant
+      SPRING_AI_VECTORSTORE_QDRANT_PORT: "6334"
+      SPRING_AI_VECTORSTORE_QDRANT_USE_TLS: "false"
+      SPRING_AI_VECTORSTORE_QDRANT_COLLECTION_NAME: ${QDRANT_COLLECTION_NAME:-card-game}
     ports:
       - "${APP_PORT:-8081}:8080"
+    depends_on:
+      qdrant:
+        condition: service_started
     restart: unless-stopped
 
   card-game-mcp:
@@ -61,7 +68,7 @@ services:
     restart: unless-stopped
 
   qdrant:
-    profiles: ["rag"]
+    profiles: ["rag", "app"]
     image: qdrant/qdrant:v1.18.2
     ports:
       - "${QDRANT_HTTP_PORT:-6333}:6333"
