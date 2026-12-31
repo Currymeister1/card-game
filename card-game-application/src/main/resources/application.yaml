@@ -4,3 +4,11 @@ spring:
   ai:
     openai:
       api-key: ${SPRING_AI_OPENAI_API_KEY}
+    vectorstore:
+      qdrant:
+        initialize-schema: false
+        collection-name: ${QDRANT_COLLECTION_NAME:card-game}
+
+card-game:
+  rag:
+    top-k: ${RAG_TOP_K:4}
