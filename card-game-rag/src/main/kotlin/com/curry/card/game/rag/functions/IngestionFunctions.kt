@@ -4,7 +4,7 @@ import com.curry.card.game.rag.model.MetadataKeys
 import org.slf4j.LoggerFactory
 import org.springframework.ai.chat.client.ChatClient
 import org.springframework.ai.document.Document
-import org.springframework.ai.reader.tika.TikaDocumentReader
+import org.springframework.ai.reader.pdf.PagePdfDocumentReader
 import org.springframework.ai.transformer.splitter.TokenTextSplitter
 import org.springframework.ai.vectorstore.VectorStore
 import org.springframework.core.io.FileSystemResource
@@ -19,6 +19,7 @@ fun listDocumentFiles(documentsPath: Path): List<Path> {
     logger.info("Reading documents from path {}", documentsPath)
     require(Files.exists(documentsPath)) { "Documents path does not exist: $documentsPath" }
     if (Files.isRegularFile(documentsPath)) {
+        require(isPdf(documentsPath)) { "Only PDF documents are supported: $documentsPath" }
         val documents = listOf(documentsPath)
         logger.info("Found documents {}", documents)
         return documents
@@ -26,7 +27,7 @@ fun listDocumentFiles(documentsPath: Path): List<Path> {
     require(Files.isDirectory(documentsPath)) { "Documents path is not a directory: $documentsPath" }
 
     val documents = Files.list(documentsPath).use { entries ->
-        entries.filter { Files.isRegularFile(it) }.sorted().toList()
+        entries.filter { Files.isRegularFile(it) && isPdf(it) }.sorted().toList()
     }
 
     logger.info("Found documents {}", documents)
@@ -34,11 +35,11 @@ fun listDocumentFiles(documentsPath: Path): List<Path> {
 }
 
 fun readDocuments(files: List<Path>): List<Document> = files.flatMap { file ->
-    logger.info("action=readDocuments")
+    logger.info("action=readDocuments file={}", file)
     val fileHash = sha256(file)
     val source = file.fileName.toString()
 
-    TikaDocumentReader(FileSystemResource(file.toFile())).get().map { document ->
+    PagePdfDocumentReader(FileSystemResource(file.toFile())).get().map { document ->
         document.mutate()
             .metadata(MetadataKeys.SOURCE, source)
             .metadata(MetadataKeys.FILE_HASH, fileHash)
@@ -74,7 +75,9 @@ fun extractGameName(chatClient: ChatClient): (Document) -> String = { firstChunk
 fun attachGameNames(extractGameName: (Document) -> String): (List<Document>) -> List<Document> = { chunks ->
     chunks.groupBy { chunk -> chunk.metadata[MetadataKeys.SOURCE]?.toString() ?: chunk.id }
         .flatMap { (_, fileChunks) ->
-            val firstChunk = fileChunks.minByOrNull { chunk -> chunk.chunkIndex() }
+            val firstChunk = fileChunks.minWithOrNull(
+                compareBy<Document>({ chunk -> chunk.pageNumber() }, { chunk -> chunk.chunkIndex() })
+            )
             if (firstChunk == null) {
                 emptyList()
             } else {
@@ -91,11 +94,13 @@ fun attachGameNames(extractGameName: (Document) -> String): (List<Document>) -> 
 fun assignDeterministicIds(chunks: List<Document>): List<Document> = chunks.map { chunk ->
     val fileHash = chunk.metadata[MetadataKeys.FILE_HASH]?.toString()
         ?: error("Missing ${MetadataKeys.FILE_HASH} metadata for document ${chunk.id}")
+    val pageNumber = chunk.metadata[MetadataKeys.PAGE_NUMBER] as? Number
+        ?: error("Missing ${MetadataKeys.PAGE_NUMBER} metadata for document ${chunk.id}")
     val chunkIndex = chunk.metadata[MetadataKeys.CHUNK_INDEX] as? Number
         ?: error("Missing ${MetadataKeys.CHUNK_INDEX} metadata for document ${chunk.id}")
 
     val deterministicId = UUID.nameUUIDFromBytes(
-        "$fileHash:${chunkIndex.toInt()}".toByteArray(Charsets.UTF_8)
+        "$fileHash:${pageNumber.toInt()}:${chunkIndex.toInt()}".toByteArray(Charsets.UTF_8)
     ).toString()
 
     chunk.mutate()
@@ -112,6 +117,12 @@ fun storeDocuments(vectorStore: VectorStore): (List<Document>) -> Int = { docume
 
 private fun Document.chunkIndex(): Int =
     (metadata[MetadataKeys.CHUNK_INDEX] as? Number)?.toInt() ?: Int.MAX_VALUE
+
+private fun Document.pageNumber(): Int =
+    (metadata[MetadataKeys.PAGE_NUMBER] as? Number)?.toInt() ?: Int.MAX_VALUE
+
+private fun isPdf(file: Path): Boolean =
+    file.fileName?.toString()?.endsWith(".pdf", ignoreCase = true) == true
 
 private fun sanitizeGameName(raw: String?): String =
     raw.orEmpty()
