@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: card-game-mcp
+  ai:
+    mcp:
+      server:
+        stdio: false
+        protocol: STREAMABLE
+        streamable-http:
+          mcp-endpoint: /mcp

@@ -1,5 +1,6 @@
 services:
   card-game-application:
+    profiles: ["app"]
     build:
       context: ./card-game-application
     environment:
@@ -9,6 +10,7 @@ services:
     restart: unless-stopped
 
   card-game-mcp:
+    profiles: ["mcp"]
     build:
       context: ./card-game-mcp
     environment:
@@ -23,6 +25,7 @@ services:
     restart: unless-stopped
 
   card-game-rag:
+    profiles: ["rag"]
     build:
       context: ./card-game-rag
     environment:
@@ -33,12 +36,15 @@ services:
       SPRING_AI_VECTORSTORE_QDRANT_COLLECTION_NAME: ${QDRANT_COLLECTION_NAME:-card-game}
     ports:
       - "${RAG_PORT:-8083}:8080"
+    volumes:
+      - ${HOME}/Documents/card-game-documents:/app/documents:ro
     depends_on:
       qdrant:
         condition: service_started
     restart: unless-stopped
 
   postgres:
+    profiles: ["mcp"]
     image: postgres:17-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-cardgame}
@@ -55,7 +61,11 @@ services:
     restart: unless-stopped
 
   qdrant:
+    profiles: ["rag"]
     image: qdrant/qdrant:v1.18.2
+    ports:
+      - "${QDRANT_HTTP_PORT:-6333}:6333"
+      - "${QDRANT_GRPC_PORT:-6334}:6334"
     volumes:
       - qdrant-data:/qdrant/storage
     restart: unless-stopped
