@@ -1,4 +1,4 @@
 package com.curry.card.game.application.exception
 
-class CardGameNoAnswerException {
+class CardGameNoAnswerException(message: String) : RuntimeException(message) {
 }

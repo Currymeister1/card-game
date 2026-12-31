@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: card-game-rag
+  ai:
+    vectorstore:
+      qdrant:
+        initialize-schema: true
+
+card-game:
+  rag:
+    documents-path: ${DOCUMENTS_PATH:/app/documents}
+    top-k: ${RAG_TOP_K:4}

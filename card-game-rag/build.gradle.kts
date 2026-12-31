@@ -19,7 +19,6 @@ repositories {
 }
 
 extra["springAiVersion"] = "2.1.1"
-extra["springCloudVersion"] = "2026.0.1"
 
 dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
@@ -28,7 +27,6 @@ dependencies {
 	implementation("org.springframework.ai:spring-ai-starter-vector-store-qdrant")
 	implementation("org.springframework.ai:spring-ai-tika-document-reader")
 	implementation("org.springframework.ai:spring-ai-vector-store-advisor")
-	implementation("org.springframework.cloud:spring-cloud-function-web")
 	implementation("tools.jackson.module:jackson-module-kotlin")
 	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
 	testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
@@ -38,7 +36,6 @@ dependencies {
 dependencyManagement {
 	imports {
 		mavenBom("org.springframework.ai:spring-ai-bom:${property("springAiVersion")}")
-		mavenBom("org.springframework.cloud:spring-cloud-dependencies:${property("springCloudVersion")}")
 	}
 }
 

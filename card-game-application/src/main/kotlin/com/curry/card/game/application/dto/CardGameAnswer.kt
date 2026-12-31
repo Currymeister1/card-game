@@ -1,4 +1,4 @@
 package com.curry.card.game.application.dto
 
-class CardGameAnswer {
+data class CardGameAnswer(val cardGameName: String, val answer: String) {
 }
