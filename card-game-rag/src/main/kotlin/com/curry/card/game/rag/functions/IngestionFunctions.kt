@@ -4,7 +4,7 @@ import com.curry.card.game.rag.model.MetadataKeys
 import org.slf4j.LoggerFactory
 import org.springframework.ai.chat.client.ChatClient
 import org.springframework.ai.document.Document
-import org.springframework.ai.reader.pdf.PagePdfDocumentReader
+import org.springframework.ai.reader.tika.TikaDocumentReader
 import org.springframework.ai.transformer.splitter.TokenTextSplitter
 import org.springframework.ai.vectorstore.VectorStore
 import org.springframework.core.io.FileSystemResource
@@ -39,7 +39,7 @@ fun readDocuments(files: List<Path>): List<Document> = files.flatMap { file ->
     val fileHash = sha256(file)
     val source = file.fileName.toString()
 
-    PagePdfDocumentReader(FileSystemResource(file.toFile())).get().map { document ->
+    TikaDocumentReader(FileSystemResource(file.toFile())).get().map { document ->
         document.mutate()
             .metadata(MetadataKeys.SOURCE, source)
             .metadata(MetadataKeys.FILE_HASH, fileHash)
@@ -57,9 +57,10 @@ fun extractGameName(chatClient: ChatClient): (Document) -> String = { firstChunk
     val llmGameName = chatClient.prompt()
         .system(
             """
-            You are given an excerpt from the first page of a card game rulebook or manual.
+            You are given an excerpt from the first few chunks of a card game rulebook or manual.
             Identify the name of the card game.
             Respond with only the name of the card game and nothing else.
+            If you can't identify, then just return "Unknown game"
             """.trimIndent()
         )
         .user(firstChunk.text.orEmpty())
